@@ -318,6 +318,20 @@ static partial class Launcher
 /// The three keys the keyboard hook takes (docs/DESIGN.md §6.2): VK_VOLUME_UP, VK_VOLUME_DOWN, VK_VOLUME_MUTE.
 enum VolumeKey { Up, Down, Mute }
 
+// Windows can send a fraction of a notch, or several notches in a single wheel packet.
+struct WheelSteps
+{
+    int remainder;
+
+    public int Add(short delta)
+    {
+        const int wheelDelta = 120;
+        int total = remainder + delta;
+        remainder = total % wheelDelta;
+        return total / wheelDelta;
+    }
+}
+
 static partial class Config
 {
     /// ≙ `UserDefaults(suiteName:)`: HKCU over HKLM over the built-in default, read live on every access.

@@ -41,6 +41,7 @@ static class ConfigTests
         test_uidPrefix_windows();
         test_settingsParsing();
         test_volumeKeys50();
+        TestWheelSteps();
         test_launcherThrottle();
         test_applyForAllUsersScript();
         test_installIdChange();
@@ -50,6 +51,15 @@ static class ConfigTests
         if (failures == 0) { Console.WriteLine("ConfigTests: all passed"); return 0; }
         Console.WriteLine($"ConfigTests: {failures} failure(s)");
         return 1;
+    }
+
+    static void TestWheelSteps()
+    {
+        WheelSteps wheel = default;
+        Check(wheel.Add(120) == 1 && wheel.Add(-120) == -1, "wheel: one notch in either direction");
+        Check(wheel.Add(360) == 3 && wheel.Add(-240) == -2, "wheel: fast scroll");
+        Check(wheel.Add(90) == 0 && wheel.Add(-60) == 0 && wheel.Add(90) == 1, "wheel: fractional reversal");
+        Check(wheel.Add(-100) == 0 && wheel.Add(-40) == -1 && wheel.Add(-100) == -1, "wheel: negative remainder");
     }
 
     /// The macOS key steps (16) for the ported macOS tests.

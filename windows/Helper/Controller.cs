@@ -230,6 +230,13 @@ sealed partial class Controller
     /// The OSD (§6.5), created by AppDelegate on the UI thread.
     public void SetOsd(VolumeOsd osd) => surface.osd = osd;
 
+    internal void ScrollVolume(int steps) => queue.Async(() =>
+    {
+        if (!onConsole || !KeyHook.InterceptActive) return;
+        VolumeKey key = steps > 0 ? VolumeKey.Up : VolumeKey.Down;
+        for (int i = 0; i < Math.Abs(steps); i++) surface.HandleKey(key);
+    });
+
     /// Addition (A66): unlock, console change and resume renew the keyboard hook (AppWindow, main.cs).
     public static void ReinstallKeyHook(string reason) => KeyHook.Reinstall(reason);
 
