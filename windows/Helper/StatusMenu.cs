@@ -37,6 +37,7 @@ class MenuModel(Controller? controller)
     /// ≙ Config.set: the user's value in HKCU (null deletes it). Only called from a click or a slider drag.
     public virtual void Set(object? value, string forKey) => Config.Set(value, forKey);
     public virtual void SettingsChanged(bool pushVolume) => controller!.SettingsChanged(pushVolume);
+    public virtual void ScrollVolume(int steps) => controller!.ScrollVolume(steps);
     public virtual (string name, string uid)[] InputDevices() => controller!.InputDevices();
     /// ≙ powerCycle(): powerCycleSpeaker(), standby then USB. Only called from a click.
     public virtual void PowerCycle() => controller!.PowerCycleSpeaker();
@@ -61,7 +62,7 @@ sealed partial class StatusMenu : IDisposable
 {
     readonly MenuModel model;
     readonly IWin32Window? owner;
-    readonly NotifyIcon? item;
+    readonly WheelTrayIcon? item;
     internal readonly ContextMenuStrip menu = new TrayMenuStrip();
     readonly System.Windows.Forms.Timer? refreshTimer;
     internal RangeView? rangeView;
@@ -99,14 +100,11 @@ sealed partial class StatusMenu : IDisposable
         };
         menu.Closed += (_, _) => MenuDidClose();
         if (!tray) return;
-        item = new NotifyIcon { Text = appName };   // ≙ accessibilityDescription = appName
-        // Deviation (Windows, A47): left and right click open the same menu, like an NSStatusItem with a menu.
-        item.MouseUp += (_, e) => { if (e.Button is MouseButtons.Left or MouseButtons.Right) ShowMenu(); };
+        item = new WheelTrayIcon(ShowMenu, steps => model.ScrollVolume(steps), () => !menu.Visible && KeyHook.InterceptActive);
         refreshTimer = new System.Windows.Forms.Timer { Interval = 2000 };
         refreshTimer.Tick += (_, _) => RefreshButton();
         refreshTimer.Start();
         RefreshButton();
-        item.Visible = true;
     }
 
     void Configure(ToolStripDropDownMenu m)
@@ -134,12 +132,12 @@ sealed partial class StatusMenu : IDisposable
         int px = GetSystemMetricsForDpi(SM_CXSMICON, TaskbarDpi());
         if (px <= 0) px = 16;
         var key = (number, dimmed, light, px);
-        if (iconKey == key) return;
+        if (iconKey == key) { item.EnsureAdded(); return; }
         iconKey = key;
         Icon next;
         using (Bitmap bmp = RenderIcon(px, number, dimmed, light)) next = Icon.FromHandle(bmp.GetHicon());
         Icon? prev = icon;
-        item.Icon = next;
+        item.SetIcon(next);
         icon = next;
         // Icon.FromHandle does not own the HICON: without DestroyIcon every new icon would leak a handle.
         if (prev != null) { _ = DestroyIcon(prev.Handle); prev.Dispose(); }
@@ -506,7 +504,6 @@ sealed partial class StatusMenu : IDisposable
     {
         refreshTimer?.Stop();
         if (item == null) return;
-        item.Visible = false;
         item.Dispose();
     }
 
